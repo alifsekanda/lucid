@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LUCID - INTELLIGENT PUBLIC SPEAKING COACH</title>
+
+<script defer src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f7;
+        color: #333;
+        text-align: center;
+    }
+
+    /* Header */
+    .header {
+        background: white;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .title {
+        font-size: 32px;
+        font-weight: bold;
+        color: #6a0dad; /* purple */
+        margin: 0;
+    }
+
+    .subtitle {
+        font-size: 14px;
+        color: #777;
+        margin-top: 5px;
+    }
+
+    /* Main container */
+    .container {
+        margin-top: 40px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 60px;
+    }
+
+    .right-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    video {
+        width: 30%;
+        border-radius: 12px;
+        border: 5px solid #6a0dad;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+    }
+
+    #statusBox {
+        margin-top: 20px;
+        padding: 15px;
+        width: 300px;
+        font-size: 16px;
+        text-align: center;
+        border-radius: 8px;
+        border: none;
+        background: #ddd;
+    }
+
+    button {
+        padding: 12px 25px;
+        margin-top: 20px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        background: #6a0dad;
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #5800a8;
+    }
+
+    .logo {
+    height: 70px;        /* adjust size */
+    width: auto;
+    display: block;
+    margin: 0 auto;      /* center it */
+    }
+
+    .counters {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    }
+
+    .counter-box {
+        background: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        width: 130px;
+    }
+
+    .counter-box p {
+        margin: 0;
+        font-size: 12px;
+        color: #777;
+    }
+
+    .counter-box h2 {
+        margin: 5px 0 0;
+        color: #6a0dad;
+    }
+
+    #fillerBox {
+        margin-top: 20px;
+        padding: 15px;
+        width: 300px;
+        font-size: 16px;
+        text-align: center;
+        border-radius: 8px;
+        border: none;
+        background: #ddd;
+    }
+
+    button.secondary {
+    background: #999;
+    }
+
+    button.secondary:hover {
+        background: #777;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- Header -->
+<div class="header">
+    <h1 class="title">
+        <img src="logo.png" alt="LUCID Logo" class="logo">
+    </h1>
+    <p class="subtitle">INTELLIGENT PUBLIC SPEAKING COACH</p>
+</div>
+
+<!-- Main Content -->
+<div class="container">
+
+    <!-- LEFT: Video -->
+    <video id="video" autoplay muted></video>
+
+    <!-- RIGHT: Controls -->
+<div class="right-panel">
+
+    <!-- Counters -->
+    <div class="counters">
+        <div class="counter-box">
+            <p>Eye Contact Breaks</p>
+            <h2 id="eyeCount">0</h2>
+        </div>
+
+        <div class="counter-box">
+            <p>Filler Words</p>
+            <h2 id="fillerCount">0</h2>
+        </div>
+    </div>
+
+    <!-- Indicators -->
+    <input type="text" id="statusBox" value="Eye Contact: Not Started" readonly>
+    <input type="text" id="fillerBox" value="Filler Words: Not Started" readonly>
+
+    <button onclick="start()">Start Camera</button>
+    <button class="secondary" onclick="goToMain()">Go to Dashboard</button>
+</div>
+
+</div>
+
+<script>
+const video = document.getElementById('video');
+const statusBox = document.getElementById('statusBox');
+let eyeBreakCount = 0;
+let fillerCount = 0;
+
+const eyeCountDisplay = document.getElementById('eyeCount');
+const fillerCountDisplay = document.getElementById('fillerCount');
+const fillerBox = document.getElementById('fillerBox');
+async function start() {
+    try {
+        statusBox.value = "Starting...";
+
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+
+        await faceapi.nets.tinyFaceDetector.loadFromUri(
+            'https://justadudewhohacks.github.io/face-api.js/models'
+        );
+
+        await faceapi.nets.faceLandmark68Net.loadFromUri(
+            'https://justadudewhohacks.github.io/face-api.js/models'
+        );
+
+        statusBox.value = "Detecting...";
+        detect();
+
+    } catch (err) {
+        console.error(err);
+        statusBox.value = "❌ Model load failed";
+    }
+}
+
+async function detect() {
+    setInterval(async () => {
+
+        const detections = await faceapi.detectSingleFace(
+            video,
+            new faceapi.TinyFaceDetectorOptions()
+        ).withFaceLandmarks();
+
+        if (detections) {
+            const landmarks = detections.landmarks;
+
+            const leftEye = landmarks.getLeftEye();
+            const rightEye = landmarks.getRightEye();
+
+            const leftEyeX = average(leftEye.map(p => p.x));
+            const rightEyeX = average(rightEye.map(p => p.x));
+
+            const faceCenter = (leftEyeX + rightEyeX) / 2;
+            const videoCenter = video.width / 2;
+
+            const diff = Math.abs(faceCenter - videoCenter);
+
+            if (diff < 50) {
+                statusBox.value = "👁️ Eye Contact: YES";
+                statusBox.style.background = "#4CAF50";
+                statusBox.style.color = "white";
+            } else {
+                statusBox.value = "👁️ Eye Contact: NO";
+                statusBox.style.background = "#f44336";
+                statusBox.style.color = "white";
+            }
+
+        } else {
+            statusBox.value = "❌ No face detected";
+            statusBox.style.background = "#999";
+            statusBox.style.color = "white";
+        }
+
+    }, 500);
+}
+
+function goToMain() {
+    window.location.href = "main.html";
+}
+
+function average(arr) {
+    return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+</script>
+
+</body>
+</html>

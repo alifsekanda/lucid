@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LUCID - Dashboard</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f7;
+        color: #333;
+        text-align: center;
+    }
+
+    /* Header */
+    .header {
+        background: white;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .logo {
+        height: 70px;
+        display: block;
+        margin: 0 auto;
+    }
+
+    .subtitle {
+        font-size: 14px;
+        color: #777;
+        margin-top: 5px;
+    }
+
+    /* Container */
+    .container {
+        margin-top: 40px;
+        padding: 0 20px;
+    }
+
+    /* Card */
+    .card {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .card h2 {
+        color: #6a0dad;
+        margin-bottom: 20px;
+    }
+
+    /* Table */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th, td {
+        padding: 12px;
+        border-bottom: 1px solid #ddd;
+        text-align: center;
+    }
+
+    th {
+        background: #6a0dad;
+        color: white;
+    }
+
+    tr:hover {
+        background: #f1f1f1;
+    }
+
+    /* Button */
+    .start-btn {
+        margin-top: 25px;
+        padding: 12px 25px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        background: #6a0dad;
+        color: white;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .start-btn:hover {
+        background: #5800a8;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- Header -->
+<div class="header">
+    <img src="logo.png" alt="LUCID Logo" class="logo">
+    <p class="subtitle">INTELLIGENT PUBLIC SPEAKING COACH</p>
+</div>
+
+<!-- Main -->
+<div class="container">
+    <div class="card">
+        <h2>Your Speaking History</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Eye Contact Score (%)</th>
+                    <th>Eye Breaks</th>
+                    <th>Filler Words</th>
+                    <th>Overall Rating</th>
+                </tr>
+            </thead>
+
+            <tbody id="scoreTable">
+                <!-- Data will be inserted here -->
+            </tbody>
+        </table>
+
+        <button class="start-btn" onclick="startSession()">
+            Start New Session
+        </button>
+    </div>
+</div>
+
+<script>
+// 🔥 Dummy data (replace with database later)
+const scores = [
+    { date: "2026-04-01", eye: 85, breaks: 5, filler: 3 },
+    { date: "2026-04-03", eye: 72, breaks: 9, filler: 6 },
+    { date: "2026-04-05", eye: 90, breaks: 2, filler: 1 }
+];
+
+// Generate rating
+function getRating(score) {
+    if (score >= 85) return "🔥 Excellent";
+    if (score >= 70) return "👍 Good";
+    if (score >= 50) return "😐 Average";
+    return "⚠️ Needs Work";
+}
+
+// Populate table
+const table = document.getElementById("scoreTable");
+
+scores.forEach(s => {
+    const row = `
+        <tr>
+            <td>${s.date}</td>
+            <td>${s.eye}</td>
+            <td>${s.breaks}</td>
+            <td>${s.filler}</td>
+            <td>${getRating(s.eye)}</td>
+        </tr>
+    `;
+    table.innerHTML += row;
+});
+
+// Button action
+function startSession() {
+    // later: redirect to your AI page
+    alert("Redirecting to session...");
+    window.location.href = "practicepage.html";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Eye Contact Detection</title>
+
+<script defer src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+    body {
+        text-align: center;
+        font-family: Arial;
+        background: #111;
+        color: white;
+    }
+    video {
+        width: 30%;
+        border: 3px solid white;
+        border-radius: 10px;
+    }
+    #statusBox {
+        margin-top: 20px;
+        padding: 15px;
+        width: 300px;
+        font-size: 18px;
+        text-align: center;
+        border-radius: 10px;
+        border: none;
+    }
+    button {
+        padding: 10px 20px;
+        margin-top: 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+    #fillerBox {
+    margin-top: 10px;
+    padding: 15px;
+    width: 300px;
+    font-size: 18px;
+    text-align: center;
+    border-radius: 10px;
+    border: none;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Eye Contact Detector 👁️</h1>
+
+<video id="video" autoplay muted></video>
+
+<br>
+
+<input type="text" id="statusBox" value="Status: Not Started" readonly>
+<input type="text" id="fillerBox" value="Filler: Not Started" readonly>
+<br>
+
+<button onclick="start()">Start Camera</button>
+
+<script>
+const video = document.getElementById('video');
+const statusBox = document.getElementById('statusBox');
+
+async function start() {
+    try {
+        statusBox.value = "Starting...";
+
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        video.srcObject = stream;
+
+        await faceapi.nets.tinyFaceDetector.loadFromUri(
+            'https://justadudewhohacks.github.io/face-api.js/models'
+        );
+
+        await faceapi.nets.faceLandmark68Net.loadFromUri(
+            'https://justadudewhohacks.github.io/face-api.js/models'
+        );
+
+        statusBox.value = "Detecting...";
+        detect();
+
+        // 🔥 Start filler detection
+        startSpeechRecognition();
+
+    } catch (err) {
+        console.error(err);
+        statusBox.value = "❌ Model load failed";
+    }
+}
+
+async function detect() {
+    setInterval(async () => {
+
+        const detections = await faceapi.detectSingleFace(
+            video,
+            new faceapi.TinyFaceDetectorOptions()
+        ).withFaceLandmarks();
+
+        if (detections) {
+            const landmarks = detections.landmarks;
+
+            const leftEye = landmarks.getLeftEye();
+            const rightEye = landmarks.getRightEye();
+
+            // Simple logic: compare eye center positions
+            const leftEyeX = average(leftEye.map(p => p.x));
+            const rightEyeX = average(rightEye.map(p => p.x));
+
+            const faceCenter = (leftEyeX + rightEyeX) / 2;
+            const videoCenter = video.width / 2;
+
+            const diff = Math.abs(faceCenter - videoCenter);
+
+            if (diff < 50) {
+                statusBox.value = "👁️ Eye Contact: YES";
+                statusBox.style.background = "green";
+            } else {
+                statusBox.value = "👁️ Eye Contact: NO";
+                statusBox.style.background = "red";
+            }
+
+        } else {
+            statusBox.value = "❌ No face detected";
+            statusBox.style.background = "gray";
+        }
+
+    }, 500);
+}
+
+function average(arr) {
+    return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+
+const fillerBox = document.getElementById('fillerBox');
+
+// List of filler words
+const fillerWords = ["um", "uh", "like", "erm", "ah", "hmm"];
+
+function startSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        fillerBox.value = "❌ Speech API not supported";
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+        fillerBox.value = "🎤 Listening...";
+    };
+
+    recognition.onresult = (event) => {
+        let transcript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript.toLowerCase();
+        }
+
+        // Check for filler words
+        let found = fillerWords.some(word => transcript.includes(word));
+
+        if (found) {
+            fillerBox.value = "🔴 Filler word detected!";
+            fillerBox.style.background = "red";
+        } else {
+            fillerBox.value = "🟢 No filler words";
+            fillerBox.style.background = "green";
+        }
+    };
+
+    recognition.onerror = (e) => {
+        fillerBox.value = "❌ Mic error";
+        console.error(e);
+    };
+
+    recognition.start();
+}
+</script>
+
+</body>
+</html>
