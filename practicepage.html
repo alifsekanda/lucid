@@ -184,6 +184,9 @@ const video = document.getElementById('video');
 const statusBox = document.getElementById('statusBox');
 let eyeBreakCount = 0;
 let fillerCount = 0;
+let lastState = "YES";
+let stableState = "YES";
+let changeCounter = 0;
 
 const eyeCountDisplay = document.getElementById('eyeCount');
 const fillerCountDisplay = document.getElementById('fillerCount');
@@ -222,19 +225,49 @@ async function detect() {
 
         if (detections) {
             const landmarks = detections.landmarks;
+            const box = detections.detection.box;
 
+            // eyes
             const leftEye = landmarks.getLeftEye();
             const rightEye = landmarks.getRightEye();
 
-            const leftEyeX = average(leftEye.map(p => p.x));
-            const rightEyeX = average(rightEye.map(p => p.x));
+            const leftAvgX = average(leftEye.map(p => p.x));
+            const rightAvgX = average(rightEye.map(p => p.x));
 
-            const faceCenter = (leftEyeX + rightEyeX) / 2;
-            const videoCenter = video.width / 2;
+            const eyeCenterX = (leftAvgX + rightAvgX) / 2;
+            const faceCenterX = box.x + box.width / 2;
 
-            const diff = Math.abs(faceCenter - videoCenter);
+            const offset = Math.abs(eyeCenterX - faceCenterX);
 
-            if (diff < 50) {
+            const currentState = (offset < 10) ? "YES" : "NO";
+            const detectedState = (offset < 10) ? "YES" : "NO";
+
+            if (detectedState === stableState) {
+                changeCounter = 0;
+            } else {
+                changeCounter++;
+
+                if (changeCounter > 2) {
+                    // real change confirmed
+                    if (stableState === "YES" && detectedState === "NO") {
+                        eyeBreakCount++;
+                        eyeCountDisplay.innerText = eyeBreakCount;
+                    }
+
+                    stableState = detectedState;
+                    changeCounter = 0;
+                }
+            }
+            // detect transition (YES → NO = break)
+            if (lastState === "YES" && currentState === "NO") {
+                eyeBreakCount++;
+                eyeCountDisplay.innerText = eyeBreakCount;
+            }
+
+            lastState = currentState;
+
+            // UI update
+            if (currentState === "YES") {
                 statusBox.value = "👁️ Eye Contact: YES";
                 statusBox.style.background = "#4CAF50";
                 statusBox.style.color = "white";
@@ -243,7 +276,6 @@ async function detect() {
                 statusBox.style.background = "#f44336";
                 statusBox.style.color = "white";
             }
-
         } else {
             statusBox.value = "❌ No face detected";
             statusBox.style.background = "#999";
